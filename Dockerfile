@@ -1,75 +1,61 @@
-FROM debian:bullseye
-MAINTAINER Anthony Prades <toony.github@chezouam.net>
+# Multi-stage build:
+#   - builder: installs the app + its dependencies into a venv
+#   - final:   slim runtime image, non-root user, no build toolchain
+#
+# The version is injected at build time (setuptools_scm cannot see .git
+# inside the build context):
+#   docker build --build-arg SETUPTOOLS_SCM_PRETEND_VERSION=1.13 .
 
+ARG PYTHON_IMAGE=python:3.9-slim-bookworm
+
+FROM ${PYTHON_IMAGE} AS builder
+
+ARG SETUPTOOLS_SCM_PRETEND_VERSION=dev
+ENV SETUPTOOLS_SCM_PRETEND_VERSION=${SETUPTOOLS_SCM_PRETEND_VERSION}
+
+WORKDIR /build
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY pyproject.toml MANIFEST.in README.md LICENSE ./
+COPY rssgenerator ./rssgenerator
+
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir . \
+    && pip install --no-cache-dir gunicorn==22.0.0 dj-database-url==0.5.0
+
+
+FROM ${PYTHON_IMAGE} AS final
+
+# libmagic1 is required at runtime by python-magic
 RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -yq \
-    --no-install-recommends \
-    python3 \
-    python3-venv \
-    nginx \
-    supervisor \
-    libmagic1 \
-    && rm -rf /var/lib/apt/lists/*
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libmagic1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system rssgenerator \
+    && useradd --system --gid rssgenerator --home /app rssgenerator
 
-RUN mkdir -p /etc/rssgenerator
-COPY docker/gunicorn_config.py /etc/rssgenerator/gunicorn_config.py
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-RUN mkdir -p /opt/rssgenerator-src
-COPY rssgenerator /opt/rssgenerator-src/rssgenerator
-COPY setup.py /opt/rssgenerator-src/setup.py
-COPY README.md /opt/rssgenerator-src/README.md
-COPY README.txt /opt/rssgenerator-src/README.txt
-COPY MANIFEST.in /opt/rssgenerator-src/MANIFEST.in
-COPY LICENSE /opt/rssgenerator-src/LICENSE
-COPY docker/configSettings.py /tmp/configSettings.py
+COPY --from=builder /opt/venv /opt/venv
 
-RUN cd /opt \
-    && mkdir -p rssgenerator-data \
-    && python3 -m venv rssgenerator-env \
-    && mkdir -p /opt/rssgenerator-env/var \
-    && . /opt/rssgenerator-env/bin/activate \
-    && pip install -U pip wheel \
-    && pip install gunicorn \
-    && cd /opt/rssgenerator-src \
-    && python3 setup.py sdist \
-    && cd dist \
-    && pip install django-rssgenerator-1.13.tar.gz \
-    && cd /opt \
-    && django-admin.py startproject django_rssgenerator \
-    && cd /opt/django_rssgenerator/django_rssgenerator \
-    && sed -i -e "s#^\(DEBUG =.\+$\)#DEBUG = False#" settings.py \
-    && sed -i -e "s/\(INSTALLED_APPS =.\+$\)/\1\n    'rssgenerator',\n    'background_task',/" settings.py \
-    && sed -i -e "s#^\(TIME_ZONE =.\+$\)#TIME_ZONE = 'Europe/Paris'#" settings.py \
-    && sed -i -e "s#^\(.\+'NAME': \).\+db.sqlite3.\+\$#\1'/opt/rssgenerator-data/rssgenerator.sqlite3'#" settings.py \
-    && cat /tmp/configSettings.py >> settings.py \
-    && rm /tmp/configSettings.py \
-    && cd /opt/django_rssgenerator \
-    && python3 manage.py collectstatic --noinput \
-    && cd /opt/django_rssgenerator \
-    && rm -rf /opt/rssgenerator-src \
-    && chown -R www-data:www-data /opt/rssgenerator-data
+WORKDIR /app
+COPY --chown=rssgenerator:rssgenerator deploy/project/ ./
+COPY --chown=rssgenerator:rssgenerator deploy/gunicorn.conf.py ./gunicorn.conf.py
+COPY --chown=rssgenerator:rssgenerator deploy/entrypoint.sh ./entrypoint.sh
 
-RUN DEBIAN_FRONTEND=noninteractive apt-get remove --purge -yq \
-    && apt-get autoremove --purge -yq \
-    && apt-get clean
+RUN chmod +x /app/entrypoint.sh \
+    && mkdir -p /opt/rssgenerator-data /opt/rssgenerator-static \
+    && chown -R rssgenerator:rssgenerator /app /opt/rssgenerator-data /opt/rssgenerator-static
 
-COPY docker/djangoProjet-urls.py /opt/django_rssgenerator/django_rssgenerator/urls.py
+USER rssgenerator
 
-ADD docker/rssgenerator.nginx /etc/nginx/sites-available/rssgenerator
-RUN rm -f /etc/nginx/sites-enabled/default
-RUN ln -s /etc/nginx/sites-available/rssgenerator /etc/nginx/sites-enabled/rssgenerator
-RUN echo "daemon off;" >> /etc/nginx/nginx.conf
+EXPOSE 8000
 
-RUN sed -i -e 's/^\(\[supervisord\]\)$/\1\nnodaemon=true/' /etc/supervisor/supervisord.conf
-COPY docker/supervisor.conf /etc/supervisor/conf.d/rssgenerator.conf
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python -c "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/admin/login/').status == 200 else 1)"
 
-COPY docker/init-rssgenerator.sh /init-rssgenerator.sh
-RUN chmod +x /init-rssgenerator.sh
-
-COPY docker/processAsyncTasks.sh /processAsyncTasks.sh
-RUN chmod +x /processAsyncTasks.sh
- 
-EXPOSE 80
-
-ENTRYPOINT ["/init-rssgenerator.sh"]
-CMD ["/usr/bin/supervisord"]
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["gunicorn", "-c", "/app/gunicorn.conf.py", "rssgenerator_project.wsgi:application"]

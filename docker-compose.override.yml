@@ -1,0 +1,39 @@
+# Development overrides — applied automatically by `docker compose` on top of
+# docker-compose.yml:
+#   docker compose up
+#
+# - mounts the source code for hot reload
+# - runs the Django dev server instead of gunicorn
+# - exposes the app directly on :8000 (no nginx)
+# - uses local ./localData and ./static-collected directories
+
+x-app-dev: &app-dev
+  env_file: .env
+  environment:
+    DEBUG: "true"
+    SECRET_KEY: dev-only-insecure-secret-key
+    ALLOWED_HOSTS: "*"
+    RSSGENERATOR_DATA_DIR: /app/localData
+    # In dev, runserver serves static files itself; collectstatic writes to the
+    # container's own /tmp (avoids host permission issues on a bind mount)
+    STATIC_ROOT: /tmp/static-collected
+  volumes:
+    # Hot reload: mount the app source over the installed package.
+    # Do NOT mount the whole repo on /app: it would hide the image's
+    # /app/entrypoint.sh, manage.py, rssgenerator_project/, etc.
+    - ./rssgenerator:/opt/venv/lib/python3.9/site-packages/rssgenerator
+    - ./localData:/app/localData
+
+services:
+  web:
+    <<: *app-dev
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *app-dev
+    command: ["python", "manage.py", "process_tasks"]
+
+  nginx:
+    profiles: ["donotstart"]

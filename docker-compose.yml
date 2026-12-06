@@ -1,0 +1,51 @@
+# Production-oriented stack:
+#   web     -> gunicorn (the Django app)
+#   worker  -> background task processor (django-background-tasks)
+#   nginx   -> reverse proxy + static files
+#
+# Usage:
+#   docker compose pull && docker compose up -d     # use published images
+#   docker compose up -d --build                     # build from source
+#
+# All configuration is done through the .env file (see .env.example).
+
+x-app: &app
+  image: ghcr.io/toony/django-rssgenerator:${IMAGE_TAG:-latest}
+  build:
+    context: .
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *app
+    expose:
+      - "8000"
+    volumes:
+      - data:/opt/rssgenerator-data
+      - static:/opt/rssgenerator-static
+
+  worker:
+    <<: *app
+    command: ["python", "manage.py", "process_tasks"]
+    # the image HEALTHCHECK probes HTTP :8000, which only the web service has
+    healthcheck:
+      disable: true
+    volumes:
+      - data:/opt/rssgenerator-data
+
+  nginx:
+    # stable branch (even minor versions); 1.30-alpine tracks the latest 1.30.x patch
+    image: nginx:1.30-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./deploy/nginx/rssgenerator.conf:/etc/nginx/conf.d/default.conf:ro
+      - static:/opt/rssgenerator-static:ro
+    depends_on:
+      - web
+
+volumes:
+  data:
+  static:
