@@ -1,0 +1,75 @@
+name: Docker
+
+# Builds and publishes the image on every version tag (e.g. "1.13", "v1.14.0"):
+#   - ghcr.io/toony/django-rssgenerator:<tag>   (primary registry, uses GITHUB_TOKEN)
+#   - docker.io/toony/rssgenerator:<tag>         (mirror, keeps existing pulls working)
+#
+# Required GitHub secrets (for the Docker Hub mirror only):
+#   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
+
+on:
+  push:
+    tags:
+      - '[0-9]+.*'
+      - 'v[0-9]+.*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04  # Python 3.9 builds only exist for Ubuntu <=24.04 (not 26.04)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # setuptools_scm needs the git tags to compute the version
+          fetch-depth: 0
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub (mirror)
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Image metadata (tags)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+            docker.io/toony/rssgenerator
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Build and push (multi-arch)
+        uses: docker/build-push-action@v6
+        with:
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: SETUPTOOLS_SCM_PRETEND_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Vulnerability scan
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}
+          format: table
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'

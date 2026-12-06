@@ -1,0 +1,48 @@
+# DISABLED on purpose (see ROADMAP.md): the PyPI package name is not decided
+# yet. To enable: rename this file to pypi.yml and register the trusted
+# publisher on PyPI (owner: toony, repo: django-rssgenerator, workflow: pypi.yml).
+
+name: PyPI
+
+# Publishes the package to PyPI when a GitHub release is created.
+# Uses PyPI "trusted publishing" (OIDC): no API token to store, just add
+# this repository as a trusted publisher on the PyPI project page.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # setuptools_scm needs the git tags to compute the version
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - run: pip install build
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
