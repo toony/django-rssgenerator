@@ -1,0 +1,11 @@
+# Production requirements — keep in sync with pyproject.toml [project.dependencies]
+Django==2.2.28
+PyRSS2Gen==1.1
+python-magic==0.4.27
+django-background-tasks==1.2.5
+Pillow==10.4.0
+
+# Deployment extras (WSGI server + DATABASE_URL parsing for the embedded project)
+gunicorn==22.0.0
+# 0.5.0 is the last release without a hard Django>=3.x dependency
+dj-database-url==0.5.0

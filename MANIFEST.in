@@ -1,5 +1,8 @@
 include LICENSE
+include README.md
 recursive-include rssgenerator/templates *
 recursive-include rssgenerator/migrations *
 recursive-include rssgenerator/static *
 recursive-include rssgenerator/tools *
+# Ship the ready-to-use embedded project in the sdist (for pip-based deployments)
+recursive-include deploy *.py *.sh *.conf

@@ -33,3 +33,14 @@ nosetests.xml
 .mr.developer.cfg
 .project
 .pydevproject
+
+# Local deployment / environment
+.env
+*.sqlite3
+localData/
+rssgenerator-static/
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/

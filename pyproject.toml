@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61", "setuptools_scm>=7"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "django-rssgenerator"
+description = "A simple Django app to create and manage RSS feeds."
+readme = "README.md"
+license = { text = "GPL-3.0-or-later" }
+authors = [
+    { name = "Anthony Prades", email = "toony.github@chezouam.net" },
+]
+# Django 2.2 officially supports Python 3.5 to 3.9
+requires-python = ">=3.8,<3.10"
+dynamic = ["version"]
+classifiers = [
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+]
+dependencies = [
+    "Django == 2.2.28",
+    "PyRSS2Gen >= 1.1",
+    "python-magic",
+    "django-background-tasks == 1.2.5",
+    "pillow >= 7.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/toony/django-rssgenerator"
+
+# Version is derived from git tags (e.g. tag "1.13" -> version "1.13")
+[tool.setuptools_scm]
+
+[tool.setuptools.packages.find]
+include = ["rssgenerator*"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Only syntax errors and undefined names: the legacy codebase is not
+# lint-clean yet and must stay untouched for now
+select = ["E9", "F821"]

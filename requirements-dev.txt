@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Tooling
+build==1.2.2
+twine==6.1.0
+ruff==0.6.9
