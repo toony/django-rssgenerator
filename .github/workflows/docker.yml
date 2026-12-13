@@ -26,6 +26,13 @@ jobs:
           # setuptools_scm needs the git tags to compute the version
           fetch-depth: 0
 
+      - name: Compute version from the git tag (strip leading v)
+        # NOTE: do not use steps.meta.outputs.version here: with
+        # "type=raw,value=latest" in the tags list it resolves to "latest",
+        # which is not a valid PEP 440 version and breaks setuptools_scm.
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
@@ -62,14 +69,14 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: SETUPTOOLS_SCM_PRETEND_VERSION=${{ steps.meta.outputs.version }}
+          build-args: SETUPTOOLS_SCM_PRETEND_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Vulnerability scan
         uses: aquasecurity/trivy-action@v0.24.0
         with:
-          image-ref: ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}
+          image-ref: ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}
           format: table
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
