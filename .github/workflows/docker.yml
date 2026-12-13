@@ -58,8 +58,10 @@ jobs:
             ghcr.io/${{ github.repository }}
             docker.io/toony/rssgenerator
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+            # repo tags are "1.14", "1.13", ... (two components, not strict
+            # semver X.Y.Z), so type=semver would match nothing: use raw
+            # with the version computed from the tag name
+            type=raw,value=${{ steps.version.outputs.version }}
             type=raw,value=latest
 
       - name: Build and push (multi-arch)
