@@ -61,18 +61,19 @@ All configuration is done through environment variables (see
 
 ## Install with pip (no Docker)
 
+The package is not published on PyPI yet; install straight from the git
+repository (pin a tag for reproducible deployments):
+
 ```sh
 python3 -m venv rssgenerator-env
 . rssgenerator-env/bin/activate
-pip install django-rssgenerator gunicorn dj-database-url   # or: pip install -r requirements.txt
+pip install "git+https://github.com/toony/django-rssgenerator.git@1.14" gunicorn dj-database-url
+# or clone the repo and: pip install -r requirements.txt
 
-# Start a new project from the embedded template shipped in the sdist,
-# or copy deploy/project/ from the git repository:
-django-admin startproject mysite
+# Reuse the env-based settings shipped in the repository
+# ('rssgenerator' and 'background_task' are already in INSTALLED_APPS):
+cp -r deploy/project mysite
 cd mysite
-# add 'rssgenerator' and 'background_task' to INSTALLED_APPS,
-# include rssgenerator.urls in urls.py — or simply reuse deploy/project/
-# settings (they are fully env-based).
 
 export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
 export ALLOWED_HOSTS=example.com
