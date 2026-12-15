@@ -9,8 +9,8 @@ set -e
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VENV=${VENV:-"$ROOT/../rssgenerator-env"}
-# Django 2.2 needs Python 3.8/3.9; override if python3 is newer, e.g.:
-#   PYTHONBIN=python3.10 ./scripts/dev.sh
+# Django 5.2 needs Python 3.10+; override if python3 is older, e.g.:
+#   PYTHONBIN=python3.13 ./scripts/dev.sh
 PYTHONBIN=${PYTHONBIN:-python3}
 
 if [ ! -d "$VENV" ]; then

@@ -6,7 +6,7 @@
 # inside the build context):
 #   docker build --build-arg SETUPTOOLS_SCM_PRETEND_VERSION=1.13 .
 
-ARG PYTHON_IMAGE=python:3.9-slim-bookworm
+ARG PYTHON_IMAGE=python:3.13-slim-bookworm
 
 FROM ${PYTHON_IMAGE} AS builder
 
@@ -23,7 +23,7 @@ COPY rssgenerator ./rssgenerator
 
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir . \
-    && pip install --no-cache-dir gunicorn==22.0.0 dj-database-url==0.5.0
+    && pip install --no-cache-dir gunicorn==27.0.1 dj-database-url==3.1.2
 
 
 FROM ${PYTHON_IMAGE} AS final

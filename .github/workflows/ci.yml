@@ -7,17 +7,17 @@ on:
 
 jobs:
   lint:
-    runs-on: ubuntu-24.04  # Python 3.9 builds only exist for Ubuntu <=24.04 (not 26.04)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
-      - run: pip install ruff==0.6.9
+          python-version: '3.13'
+      - run: pip install ruff==0.17.7  # keep in sync with requirements-dev.txt
       - run: ruff check .
 
   package:
-    runs-on: ubuntu-24.04  # Python 3.9 builds only exist for Ubuntu <=24.04 (not 26.04)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.13'
       - run: pip install build twine
       - run: python -m build
       - run: twine check dist/*
@@ -33,14 +33,14 @@ jobs:
       - run: unzip -l dist/*.whl | grep -E 'rssgenerator/(templates|static|migrations)/'
 
   django-check:
-    runs-on: ubuntu-24.04  # Python 3.9 builds only exist for Ubuntu <=24.04 (not 26.04)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.13'
       # PYTHONPATH (set below) makes the rssgenerator package importable,
       # no need for `pip install -e .` here
       - run: pip install -r requirements-dev.txt
@@ -59,14 +59,14 @@ jobs:
           python manage.py collectstatic --noinput
 
   docker-build:
-    runs-on: ubuntu-24.04  # Python 3.9 builds only exist for Ubuntu <=24.04 (not 26.04)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.13'
       - name: Compute version from git tags
         id: version
         run: |

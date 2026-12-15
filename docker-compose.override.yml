@@ -21,7 +21,7 @@ x-app-dev: &app-dev
     # Hot reload: mount the app source over the installed package.
     # Do NOT mount the whole repo on /app: it would hide the image's
     # /app/entrypoint.sh, manage.py, rssgenerator_project/, etc.
-    - ./rssgenerator:/opt/venv/lib/python3.9/site-packages/rssgenerator
+    - ./rssgenerator:/opt/venv/lib/python3.13/site-packages/rssgenerator
     - ./localData:/app/localData
 
 services:
