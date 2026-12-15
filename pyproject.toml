@@ -10,8 +10,8 @@ license = { text = "GPL-3.0-or-later" }
 authors = [
     { name = "Anthony Prades", email = "toony.github@chezouam.net" },
 ]
-# Django 2.2 officially supports Python 3.5 to 3.9
-requires-python = ">=3.8,<3.10"
+# Django 5.2 LTS officially supports Python 3.10 to 3.14
+requires-python = ">=3.10,<3.15"
 dynamic = ["version"]
 classifiers = [
     "Environment :: Web Environment",
@@ -21,15 +21,20 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
 ]
 dependencies = [
-    "Django == 2.2.28",
+    "Django == 5.2.20",
     "PyRSS2Gen >= 1.1",
     "python-magic",
-    "django-background-tasks == 1.2.5",
-    "pillow >= 7.0.0",
+    "django-background-tasks == 1.2.8",
+    "pillow >= 13.0.0",
 ]
 
 [project.urls]

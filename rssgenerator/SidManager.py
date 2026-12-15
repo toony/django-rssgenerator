@@ -9,7 +9,6 @@ _generator_name = __name__ + "-" + ".".join(map(str, __version__))
 import uuid
 
 from django.utils import timezone
-import pytz
 
 from datetime import timedelta
 

@@ -126,8 +126,11 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = os.environ.get('TIME_ZONE', 'Europe/Paris')
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
+
+# Keep the historical primary-key type so upgrading Django does not alter
+# the existing database schema (no BigAutoField migration on existing installs)
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.environ.get('STATIC_ROOT', '/opt/rssgenerator-static')
