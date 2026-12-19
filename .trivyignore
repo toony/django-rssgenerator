@@ -1,0 +1,15 @@
+# Exceptions for the Trivy scan in .github/workflows/docker.yml.
+# One vulnerability ID per line; keep the justification next to each entry.
+# Review this file whenever a new entry is added, and remove entries once
+# they stop being detected.
+
+# False positive: Trivy reports setuptools 70.3.0 (CVE-2025-47273, path
+# traversal in PackageIndex) with an empty PkgPath and a "Third-party SBOM"
+# warning. Verified on 2026-12-19 by extracting the image filesystem:
+# setuptools is present neither in /opt/venv nor in the system Python
+# (/usr/local/lib/python3.13/site-packages contains only pip), and the same
+# detection appears when scanning the official python:3.13-slim base image
+# alone. It is an artifact of the SBOM shipped in the official Python base
+# images, not a package installed in our image. Not exploitable: nothing
+# in the image imports setuptools at runtime.
+CVE-2025-47273

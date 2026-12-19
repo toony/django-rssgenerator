@@ -6,7 +6,7 @@
 # inside the build context):
 #   docker build --build-arg SETUPTOOLS_SCM_PRETEND_VERSION=1.13 .
 
-ARG PYTHON_IMAGE=python:3.13-slim-bookworm
+ARG PYTHON_IMAGE=python:3.13-slim-trixie
 
 FROM ${PYTHON_IMAGE} AS builder
 
@@ -28,8 +28,12 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 FROM ${PYTHON_IMAGE} AS final
 
-# libmagic1 is required at runtime by python-magic
+# libmagic1 is required at runtime by python-magic.
+# apt-get upgrade keeps the base OS packages patched: without it, the image
+# accumulates known CVEs (flagged by the Trivy scan in the Docker workflow)
+# as the base image ages between rebuilds.
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libmagic1 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system rssgenerator \

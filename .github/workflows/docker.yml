@@ -82,3 +82,10 @@ jobs:
           format: table
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
+          # Only fail on vulnerabilities that actually have a fix available:
+          # a current Debian base always carries HIGH CVEs awaiting a Debian
+          # security update, and blocking on those would keep the build red
+          # without any action we could take. New CVEs *with* a fix still
+          # fail the build. Documented exceptions live in .trivyignore.
+          ignore-unfixed: true
+          trivyignores: .trivyignore
